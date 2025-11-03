@@ -7,7 +7,31 @@
 
 struct files_struct *file_init() {
     // todo: alloc pages for files_struct, and initialize stdin, stdout, stderr
-    struct files_struct *ret = NULL;
+    int pages = sizeof(struct files_struct) / PGSIZE + 1;
+    struct files_struct *ret = alloc_pages(pages);
+    //赋值stdin
+    ret->fd_array[0].opened = 1;
+    ret->fd_array[0].perms = FILE_READABLE;
+    ret->fd_array[0].cfo = 0;
+    ret->fd_array[0].lseek = NULL;
+    ret->fd_array[0].write = NULL;
+    ret->fd_array[0].read =  stdin_read;
+    //赋值stdout
+    ret->fd_array[1].opened = 1;
+    ret->fd_array[1].perms = FILE_WRITABLE;
+    ret->fd_array[1].cfo = 0;
+    ret->fd_array[1].lseek = NULL;
+    ret->fd_array[1].write = stdout_write;
+    ret->fd_array[1].read =  NULL;
+    //赋值stderr
+    ret->fd_array[2].opened = 1;
+    ret->fd_array[2].perms = FILE_WRITABLE;
+    ret->fd_array[2].cfo = 0;
+    ret->fd_array[2].lseek = NULL;
+    ret->fd_array[2].write = stderr_write;
+    ret->fd_array[2].read =  NULL;
+    for(int i=3;i<MAX_FILE_NUMBER;i++)
+        ret->fd_array[i].opened = 0;
     return ret;
 }
 
@@ -36,6 +60,10 @@ int32_t file_open(struct file* file, const char* path, int flags) {
         file->read = fat32_read;
         file->fat32_file = fat32_open_file(path);
         // todo: check if fat32_file is valid (i.e. successfully opened) and return
+        if (file->fat32_file.cluster == 0) {
+            printk(RED "fat3_file invalid\n" CLEAR);
+            return -1;
+        }
     } else if (file->fs_type == FS_TYPE_EXT2) {
         printk(RED "Unsupport ext2\n" CLEAR);
         return -1;

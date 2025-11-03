@@ -16,7 +16,17 @@ char uart_getchar() {
 }
 
 int64_t stdin_read(struct file *file, void *buf, uint64_t len) {
-    // todo: use uart_getchar() to get `len` chars
+    char *buffer = (char *) buf;
+    uint64_t bytes_read = 0;
+    // 读取 len 个字符
+    while (bytes_read < len) {
+        // 获取一个字符
+        char c = uart_getchar();
+
+        // 将字符存入缓冲区
+        buffer[bytes_read++] = c;
+
+    }
 }
 
 int64_t stdout_write(struct file *file, const void *buf, uint64_t len) {
@@ -29,5 +39,10 @@ int64_t stdout_write(struct file *file, const void *buf, uint64_t len) {
 }
 
 int64_t stderr_write(struct file *file, const void *buf, uint64_t len) {
-    // todo
+    char to_print[len + 1];
+    for (int i = 0; i < len; i++) {
+        to_print[i] = ((const char *)buf)[i];
+    }
+    to_print[len] = 0;
+    return printk(buf);
 }
